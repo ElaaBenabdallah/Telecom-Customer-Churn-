@@ -1,81 +1,64 @@
-# Telecom Customer Churn Analysis
+# Predicting Customer Churn in the Telecom Industry
 
-## Project Overview
+Data Mining course project (2026) by **Elaa Benabdallah** and **Sarra Barghouthi**.
 
-Customer churn is one of the major challenges facing telecommunications companies, as losing customers directly impacts revenue and long-term business growth.
+We predict which telecom customers will churn (leave) using the IBM Watson **Telco Customer Churn** dataset
+(7,043 customers, 20 predictors, 26.5% churn) and compare four classifiers: Logistic Regression, Decision Tree,
+Random Forest and Naive Bayes.
 
-This project focuses on analyzing customer churn in the telecommunications industry to identify patterns, understand the factors influencing customer attrition, and generate actionable insights that can help businesses improve customer retention.
+## Research questions
+1. Can we predict churn before it happens?
+2. Which features are the most predictive?
+3. Which algorithm performs best?
+4. What actionable patterns exist among churners?
 
-Using a dataset of **7,043 telecom customers**, the analysis explores customer demographics, subscription services, billing information, contract types, and service usage to identify potential churn drivers.
+## Results (30% stratified hold-out, 2,113 customers, seed 42)
 
-## Business Objectives
+| Model | Accuracy | Precision | Recall | F1 | AUC |
+|---|---|---|---|---|---|
+| Logistic Regression | 0.808 | 0.665 | 0.560 | 0.608 | **0.845** |
+| Decision Tree (depth 5) | 0.792 | 0.610 | 0.604 | 0.607 | 0.829 |
+| Random Forest (200 trees) | 0.772 | 0.553 | 0.731 | **0.630** | 0.840 |
+| Naive Bayes | 0.725 | 0.489 | **0.800** | 0.607 | 0.817 |
 
-- Identify the main factors associated with customer churn.
-- Analyze customer characteristics and subscription patterns.
-- Understand how contract types, payment methods, and service usage relate to customer retention.
-- Provide data-driven recommendations to support customer retention strategies.
+* Logistic Regression has the best AUC and accuracy; Random Forest has the best F1 and a much higher recall
+  (it finds 73% of churners vs 56%), so it is the recommended model for a retention campaign.
+* Top drivers: contract type, tenure, internet service (fiber optic), payment method (electronic check), and
+  add-ons such as tech support / online security.
+* Month-to-month contracts churn at 42.7% vs 2.8% for two-year contracts.
 
-## Dataset
+See `figures/` for all plots and `results/` for the raw numbers.
 
-The dataset contains information about 7,043 telecom customers, including:
-
-- **Customer Information:** Gender, senior citizen status, dependents and tenure.
-- **Services:** Internet service, phone service, online security, streaming and technical support.
-- **Account Information:** Contract type, payment method, billing preferences and monthly charges.
-- **Target Variable:** Churn status, indicating whether a customer left the company.
-
-## Methodology
-
-The project follows a structured data analysis workflow:
-
-1. **Data Understanding:** Exploring the dataset structure, variables and distributions.
-2. **Data Cleaning:** Handling missing values, checking data types and preparing the dataset for analysis.
-3. **Exploratory Data Analysis (EDA):** Investigating customer characteristics and identifying patterns related to churn.
-4. **Customer Segmentation:** Exploring differences in churn behavior across customer groups.
-5. **Business Insights:** Translating analytical findings into actionable recommendations for improving retention.
-
-## Key Areas of Analysis
-
-- Customer tenure and its relationship with churn.
-- Contract types and customer loyalty.
-- Monthly charges and billing behavior.
-- Payment methods and churn patterns.
-- Internet and additional service subscriptions.
-- Identification of customer segments with higher churn tendencies.
-
-## Tools & Technologies
-
-- **Python:** Data analysis and manipulation.
-- **Pandas & NumPy:** Data cleaning and preparation.
-- **Matplotlib & Seaborn:** Data visualization.
-- **Jupyter Notebook:** Exploratory analysis and documentation.
-
-## Business Recommendations
-
-The analysis aims to help telecommunications businesses:
-
-- Identify customer segments that may require targeted retention campaigns.
-- Improve customer loyalty through contract and service strategies.
-- Investigate pricing and billing-related factors associated with churn.
-- Develop more personalized customer engagement initiatives.
-- Support customer retention decisions through data-driven insights.
-
-## Project Structure
-
-```text
-Telecom-Customer-Churn/
-│
-├── data/
-│   └── WA_Fn-UseC_-Telco-Customer-Churn.csv
-│
-├── notebooks/
-│   └── Telecom_Customer_Churn_Analysis.ipynb
-│
-├── README.md
-│
-└── requirements.txt
+## Project structure
+```
+data/        Telco-Customer-Churn.csv (IBM sample data)
+src/         data_prep.py, eda.py, models.py, train_evaluate.py
+figures/     EDA, ROC, comparison and feature-importance plots
+results/     model_comparison.csv, summary.json, importances, threshold trade-off
+presentation/  slides (PDF/PPTX)
 ```
 
-## Project Goal
+## Run it
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python src/train_evaluate.py
+```
 
-The ultimate goal is to demonstrate how customer data can be transformed into meaningful business insights, helping telecommunications companies better understand their customers, anticipate churn risks, and build more effective customer retention strategies.
+## Method
+1. `TotalCharges` has 11 blanks, all customers with tenure 0 -> set to 0 (no rows dropped).
+2. Dropped `customerID`; `SeniorCitizen` relabelled Yes/No; `Churn` -> 0/1.
+3. Boxplots show no extreme outliers, so none are removed.
+4. Stratified 70/30 split. Scaling (z-score) and one-hot encoding are fitted on the training set only (inside
+   scikit-learn pipelines), which avoids leakage.
+5. Models evaluated at a 0.5 threshold; `results/rf_threshold_tradeoff.csv` shows how to trade precision for recall.
+
+## Limitations
+Cross-sectional data (no time dimension); no cost-sensitive tuning or cross-validation; gradient boosting or
+neural nets could improve results. Findings are associations, not proof that changing a contract causes less churn.
+
+## Data source and references
+* IBM Watson Analytics, *Telco Customer Churn* (Kaggle / IBM sample data).
+* Breiman, L. (2001). Random Forests. *Machine Learning*, 45(1), 5-32.
+* Hosmer, D.W. & Lemeshow, S. (2000). *Applied Logistic Regression*. Wiley.
+* Verbeke, W. et al. (2012). New insights into churn prediction in the telecommunication sector. *EJOR*, 218(1), 211-229.
